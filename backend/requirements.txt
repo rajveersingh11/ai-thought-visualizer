@@ -1,0 +1,29 @@
+# ── Web framework ─────────────────────────────────────────────────────────────
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+
+# ── HTTP client (Ollama streaming) ────────────────────────────────────────────
+httpx==0.27.2
+
+# ── Session store ─────────────────────────────────────────────────────────────
+redis[hiredis]==5.1.0
+
+# ── Auth ──────────────────────────────────────────────────────────────────────
+pyjwt==2.9.0
+
+# ── Schema validation ─────────────────────────────────────────────────────────
+pydantic==2.9.2
+
+# ── Env config ────────────────────────────────────────────────────────────────
+python-dotenv==1.0.1
+
+# ── Phase 2: RAG ─────────────────────────────────────────────────────────────
+# Vector store client
+qdrant-client==1.11.3
+
+# Embedding model (nomic-embed-text-v1) + cross-encoder reranker
+# sentence-transformers pulls in torch; pin CPU-friendly version to keep
+# the Docker image lean — remove the torch pin if you have a GPU.
+sentence-transformers==3.2.1
+torch==2.4.1+cpu
+--extra-index-url https://download.pytorch.org/whl/cpu
