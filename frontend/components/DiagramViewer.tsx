@@ -7,13 +7,24 @@ interface Props {
   diagram: Diagram;
 }
 
-export function DiagramViewer({ diagram }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [rendered, setRendered] = useState(false);
+type RenderState = "server" | "client" | "source" | "error";
 
+export function DiagramViewer({ diagram }: Props) {
+  const clientRef     = useRef<HTMLDivElement>(null);
+  const [state, setState]     = useState<RenderState>(
+    // If the API already provided a server-rendered URL, start there
+    diagram.rendered_url ? "server" : "client"
+  );
+  const [clientError, setClientError] = useState<string | null>(null);
+
+  // ── Client-side Mermaid render (fallback when no server URL) ──────────────
   useEffect(() => {
-    if (diagram.type !== "mermaid") return;
+    if (state !== "client") return;
+    if (diagram.type !== "mermaid") {
+      // Non-mermaid with no server render — show source
+      setState("source");
+      return;
+    }
 
     let cancelled = false;
 
@@ -26,48 +37,73 @@ export function DiagramViewer({ diagram }: Props) {
             ? "dark"
             : "default",
           fontFamily: "inherit",
-          fontSize: 14,
+          fontSize:   14,
         });
 
-        const id = `mermaid-${Math.random().toString(36).slice(2)}`;
+        const id      = `mermaid-${Math.random().toString(36).slice(2)}`;
         const { svg } = await mermaid.render(id, diagram.code);
 
-        if (!cancelled && ref.current) {
-          ref.current.innerHTML = svg;
-          setRendered(true);
+        if (!cancelled && clientRef.current) {
+          clientRef.current.innerHTML = svg;
         }
       } catch (err) {
         if (!cancelled) {
-          setError(String(err));
+          setClientError(String(err));
+          setState("source");
         }
       }
     }
 
     render();
     return () => { cancelled = true; };
-  }, [diagram.code, diagram.type]);
+  }, [diagram.code, diagram.type, state]);
 
   return (
     <div className="diagram-viewer">
-      <div className="diagram-title">{diagram.title}</div>
+      {/* Header row */}
+      <div className="diagram-header">
+        <span className="diagram-title">{diagram.title}</span>
+        <span className="diagram-badge">
+          {diagram.rendered_url ? "server-rendered" : diagram.type}
+        </span>
+      </div>
 
-      {/* Rendered SVG */}
-      {!error && <div ref={ref} className="diagram-svg" />}
+      {/* ── Server-rendered SVG (from MCP diagram server) ── */}
+      {state === "server" && diagram.rendered_url && (
+        <div className="diagram-svg server-render">
+          <img
+            src={diagram.rendered_url}
+            alt={diagram.title}
+            style={{ maxWidth: "100%", height: "auto" }}
+            onError={() => {
+              // Server image failed to load — fall back to client-side
+              setState(diagram.type === "mermaid" ? "client" : "source");
+            }}
+          />
+        </div>
+      )}
 
-      {/* Fallback: show raw code if render fails */}
-      {error && (
+      {/* ── Client-side Mermaid render ── */}
+      {state === "client" && (
+        <div ref={clientRef} className="diagram-svg client-render" />
+      )}
+
+      {/* ── Raw source fallback ── */}
+      {state === "source" && (
         <div className="diagram-fallback">
-          <div className="fallback-notice">
-            Could not render diagram — showing source:
-          </div>
+          {clientError && (
+            <div className="fallback-notice">
+              Render failed — showing source code:
+            </div>
+          )}
           <pre className="diagram-code">{diagram.code}</pre>
         </div>
       )}
 
-      {/* Always show raw code in a collapsible for copying */}
-      {rendered && (
+      {/* ── Collapsible source (always available for copying) ── */}
+      {state !== "source" && (
         <details className="diagram-source">
-          <summary>Source</summary>
+          <summary>Source ({diagram.type})</summary>
           <pre className="diagram-code">{diagram.code}</pre>
         </details>
       )}

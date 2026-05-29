@@ -1,3 +1,5 @@
+from typing import Union
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,8 +10,17 @@ class Settings(BaseSettings):
 
     # ── Server ────────────────────────────────────────────────────────────────
     ENVIRONMENT: str = "development"
-    CORS_ORIGINS: list[str] = ["http://localhost:3000"]
+    CORS_ORIGINS: Union[list[str], str] = ["http://localhost:3000"]
     JWT_SECRET: str = "change-me-in-production"
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def assemble_cors_origins(cls, v: Union[str, list[str]]) -> list[str]:
+        if isinstance(v, str) and not v.startswith("["):
+            return [i.strip() for i in v.split(",")]
+        elif isinstance(v, (list, str)):
+            return v
+        raise ValueError(v)
 
     # ── Redis (Sessions) ──────────────────────────────────────────────────────
     REDIS_HOST: str = "redis"
@@ -45,6 +56,12 @@ class Settings(BaseSettings):
     # ── Rate Limiting ─────────────────────────────────────────────────────────
     RATE_LIMIT_REQUESTS: int = 60
     RATE_LIMIT_WINDOW: int = 60
+
+    # ── MCP (Phase 3) ─────────────────────────────────────────────────────────
+    MCP_ENABLED: bool = True
+    MCP_DIAGRAM_URL: str = "http://mcp-diagram:3001"
+    MCP_RENDER_TIMEOUT: int = 30
+    DIAGRAMS_ROOT: str = "/data/exports/diagrams"
 
 
 settings = Settings()

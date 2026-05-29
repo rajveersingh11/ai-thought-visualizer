@@ -3,8 +3,8 @@
 ## Project Overview
 A local AI system for converting technical ideas into system designs and diagrams, featuring persistent project memory (RAG).
 
-## Current Phase: Phase 2 (RAG + Vector DB)
-The project is currently in Phase 2. RAG is implemented using Qdrant and modularized components in `backend/rag/`.
+## Current Phase: Phase 3 (Diagram Rendering)
+The project is currently in Phase 3. Diagram rendering is implemented using MCP (Model Context Protocol) servers in `mcp-servers/` and a dedicated `backend/mcp/` module.
 
 ## Architectural Conventions
 - **Backend:** FastAPI (Python 3.12+).
@@ -13,10 +13,7 @@ The project is currently in Phase 2. RAG is implemented using Qdrant and modular
 - **Session Store:** Redis (db 0).
 - **Vector Store:** Qdrant.
 - **RAG Pipeline:** Modularized in `backend/rag/`.
-  - `embedder.py`: Nomic Embed Text v1.5.
-  - `retriever.py`: Hybrid search (dense + keyword) with RRF fusion and cross-encoder reranking.
-  - `ingester.py`: Recursive character splitting and ingestion.
-  - `qdrant_store.py`: Abstraction for Qdrant operations.
+- **MCP Servers:** Diagram rendering server in `mcp-servers/diagram`.
 - **Workflow:** Research -> Strategy -> Execution.
 
 ## Key Files
@@ -24,8 +21,9 @@ The project is currently in Phase 2. RAG is implemented using Qdrant and modular
 - `backend/config/`: Centralized configuration management.
 - `backend/core/pipeline_runner.py`: Orchestrates the RAG -> LLM loop.
 - `backend/rag/pipeline.py`: Public interface for RAG operations.
+- `backend/mcp/diagram_service.py`: Orchestrates server-side diagram rendering.
 - `frontend/components/ChatPane.tsx`: Main chat UI.
-- `frontend/components/DiagramViewer.tsx`: Mermaid diagram rendering.
+- `frontend/components/DiagramViewer.tsx`: Mermaid and server-rendered diagram rendering.
 
 ## Tooling
 - `docker-compose.yml`: Orchestrates Backend, frontend, Redis, Ollama, and Qdrant.

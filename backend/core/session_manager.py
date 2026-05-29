@@ -10,15 +10,14 @@ from datetime import datetime, timezone
 
 import redis.asyncio as aioredis
 
-from backend.config import settings
-
 logger = logging.getLogger(__name__)
 
+REDIS_URL = "redis://redis:6379/0"   # db0 = sessions
 MAX_HISTORY = 20                      # turns to retain per session
 
 
 class SessionManager:
-    def __init__(self, redis_url: str = settings.redis_url):
+    def __init__(self, redis_url: str = REDIS_URL):
         self._redis: aioredis.Redis | None = None
         self._redis_url = redis_url
 

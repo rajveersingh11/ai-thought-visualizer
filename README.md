@@ -7,7 +7,7 @@ Convert technical ideas into system designs and diagrams via a local LLM with pe
 ### 1. Pull models (one-time downloads)
 ```bash
 # LLM (~4 GB)
-c
+docker run --rm -v ollama_models:/root/.ollama ollama/ollama pull qwen2.5-coder:7b
 
 # Embedding model and reranker download automatically on first API call
 # (nomic-embed-text-v1 ~350 MB, ms-marco-MiniLM ~80 MB)
@@ -37,7 +37,7 @@ docker compose up --build
 ```
 frontend (Next.js :3000)
     ↓ SSE stream
-backend (FastAPI :8000)
+api (FastAPI :8000)
     ├── auth.py                JWT + rate limiting
     ├── core/
     │   ├── session_manager.py   conversation state  (Redis db0)

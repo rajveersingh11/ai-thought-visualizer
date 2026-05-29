@@ -16,10 +16,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./backend/
 
 # Security: non-root user
-RUN useradd -m appuser && chown -R appuser /app
+RUN useradd -m appuser && mkdir -p /app/.cache/huggingface && chown -R appuser:appuser /app
 USER appuser
 
 # HuggingFace cache dir (mapped to a volume in compose)
-ENV HF_HOME=/root/.cache/huggingface
+ENV HF_HOME=/app/.cache/huggingface
 
 CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

@@ -8,7 +8,11 @@ from backend.rag.pipeline import COLLECTION_NAME, RAGPipeline
 
 @pytest.fixture
 def qdrant() -> MagicMock:
-    return MagicMock()
+    mock = MagicMock()
+    mock.upsert = AsyncMock()
+    mock.search = AsyncMock()
+    mock.count = AsyncMock()
+    return mock
 
 
 @pytest.fixture
@@ -100,8 +104,9 @@ async def test_add_conversation_turn_stores_user_and_design(rag: RAGPipeline) ->
 async def test_pipeline_injects_retrieved_reference_context() -> None:
     ollama = MagicMock()
     ollama.chat_complete = AsyncMock(return_value='{"explanation": "ok"}')
-    pipeline = PipelineRunner(ollama)
-    pipeline.rag.retrieve = AsyncMock(return_value=["Existing auth service uses JWT."])
+    rag_mock = MagicMock()
+    rag_mock.retrieve = AsyncMock(return_value=["Existing auth service uses JWT."])
+    pipeline = PipelineRunner(ollama, rag=rag_mock)
 
     await pipeline.run("Add payments", [], "project-one")
 

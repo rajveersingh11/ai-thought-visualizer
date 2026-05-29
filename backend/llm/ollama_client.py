@@ -8,10 +8,9 @@ import logging
 import httpx
 from typing import AsyncGenerator
 
-from backend.config import settings
-
 logger = logging.getLogger(__name__)
 
+OLLAMA_BASE_URL = "http://ollama:11434"  # docker service name
 
 # Model preference order — first available wins
 MODEL_PRIORITY = [
@@ -23,7 +22,7 @@ MODEL_PRIORITY = [
 
 
 class OllamaClient:
-    def __init__(self, base_url: str = settings.ollama_url, timeout: float = 120.0):
+    def __init__(self, base_url: str = OLLAMA_BASE_URL, timeout: float = 120.0):
         self.base_url = base_url
         self.timeout = timeout
         self._active_model: str | None = None

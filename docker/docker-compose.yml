@@ -21,7 +21,7 @@ services:
       - "8000:8000"
     environment:
       - JWT_SECRET=${JWT_SECRET:-change-me-in-production}
-      - CORS_ORIGINS=http://localhost:3000
+      - CORS_ORIGINS=["http://localhost:3000"]
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - RATE_LIMIT_REQUESTS=60
       - RATE_LIMIT_WINDOW=60
@@ -29,15 +29,22 @@ services:
       - RAG_ENABLED=${RAG_ENABLED:-true}
       - EMBED_MODEL=${EMBED_MODEL:-nomic-ai/nomic-embed-text-v1}
       - EMBED_DEVICE=cpu
+      # Phase 3: MCP diagram rendering
+      - MCP_ENABLED=${MCP_ENABLED:-true}
+      - MCP_DIAGRAM_URL=http://mcp-diagram:3001
+      - MCP_RENDER_TIMEOUT=30
+      - DIAGRAMS_ROOT=/data/exports/diagrams
+      - HF_HOME=/app/.cache/huggingface
     depends_on:
       - redis
       - ollama
       - qdrant
+      - mcp-diagram
     volumes:
-      - ../data/exports:/data/exports
-      - model_cache:/root/.cache/huggingface   # persist downloaded embedding models
+      - ../data/exports:/data/exports       # rendered diagrams
+      - model_cache:/app/.cache/huggingface
 
-  # ── Session store + Celery broker (Phase 5) ──────────────────────────────
+  # ── Session store ─────────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
     command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
@@ -47,9 +54,11 @@ services:
   # ── LLM inference ─────────────────────────────────────────────────────────
   ollama:
     image: ollama/ollama:latest
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
     volumes:
       - ollama_models:/root/.ollama
-    # Uncomment for GPU:
     # deploy:
     #   resources:
     #     reservations:
@@ -58,25 +67,43 @@ services:
     #           count: 1
     #           capabilities: [gpu]
 
-  # ── Vector store (Phase 2) ────────────────────────────────────────────────
+  # ── Vector store ──────────────────────────────────────────────────────────
   qdrant:
     image: qdrant/qdrant:v1.11.4
     volumes:
       - qdrant_storage:/qdrant/storage
-    environment:
-      - QDRANT__SERVICE__GRPC_PORT=6334
-    # Expose REST port for local inspection / Qdrant Dashboard
     ports:
-      - "6333:6333"     # REST API + dashboard at http://localhost:6333/dashboard
-      - "6334:6334"     # gRPC (used by qdrant-client internally)
+      - "6333:6333"
+      - "6334:6334"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:6333/readiness"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # ── MCP Diagram Server (Phase 3) ──────────────────────────────────────────
+  mcp-diagram:
+    build:
+      context: ../mcp-servers/diagram
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"    # expose for debugging; remove in production
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+      - PLANTUML_JAR=/opt/plantuml.jar
+    volumes:
+      - ../data/exports/diagrams:/data/exports/diagrams   # shared with backend
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
 volumes:
   redis_data:
   ollama_models:
   qdrant_storage:
-  model_cache:      # HuggingFace model cache (embedding + reranker models)
+  model_cache:

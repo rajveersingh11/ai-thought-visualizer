@@ -29,16 +29,15 @@ from qdrant_client.models import (
     VectorParams,
 )
 
-from backend.config import settings
-
 logger = logging.getLogger(__name__)
 
 COLLECTION = "project_knowledge"
 VECTOR_DIM  = 768
+QDRANT_URL  = "http://qdrant:6333"   # docker service name
 
 
 class QdrantStore:
-    def __init__(self, url: str = settings.qdrant_url):
+    def __init__(self, url: str = QDRANT_URL):
         self._url = url
         self._client: AsyncQdrantClient | None = None
 
